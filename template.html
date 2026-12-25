@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quote review · Sales policy demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ef;color:#122b32;font:16px/1.45 "Segoe UI",sans-serif}
+main{max-width:1040px;padding:28px;margin:auto}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding-bottom:19px;border-bottom:1px solid #bfcac6}header b{display:flex;align-items:center;gap:12px;font-size:18px}
+svg{width:33px;height:33px}small,footer{font-size:13px;color:#51666b}h1{font-size:clamp(34px,5vw,55px);line-height:1.05;letter-spacing:-.045em;margin:42px 0 10px}p{margin:0 0 24px}article{display:grid;grid-template-columns:1fr 1fr;box-shadow:0 8px 24px #122b320b;border-radius:18px;overflow:hidden}
+section{padding:clamp(20px,3vw,34px);background:white}aside{padding:clamp(20px,3vw,34px);background:#103840;color:white;display:flex;flex-direction:column}
+h2{font-size:17px;margin:0 0 24px}label,.label{font-size:14px;font-weight:600}button,select{font:inherit;color:inherit;background:white;border:1px solid #becdcc;border-radius:8px;padding:10px 14px;cursor:pointer}select{width:100%;margin:7px 0 25px}
+output{font-size:28px;font-weight:600}input{width:100%;accent-color:#117664;cursor:pointer;margin:11px 0 3px}fieldset{border:0;border-top:1px solid #e2e8e7;margin:23px 0 0;padding:19px 0 0}fieldset .row{margin:10px 0;gap:6px}fieldset button{flex:1;font-size:14px;padding:10px 4px}button[aria-pressed=true]{background:#dcf5eb;color:#074937;border-color:#147e64;font-weight:600}button:disabled{opacity:.48;cursor:default}aside small{color:#c1d8d8}#status{border-radius:20px;padding:5px 13px;background:#bdf7dd;color:#103840;font-size:13px;font-weight:600;width:fit-content;margin-bottom:25px}#price{font-size:clamp(40px,6vw,62px);letter-spacing:-.04em;font-weight:600;line-height:1.2;margin:4px 0 19px}#reason{min-height:3em;color:#e1eeeb}dl{margin:auto 0 0}dl .row{border-top:1px solid #ffffff40;padding:12px 0}dd{margin:0;font-weight:600}footer{padding:20px 0}footer button{font-size:14px;background:transparent}
+@media(max-width:730px){article{grid-template-columns:1fr}main{padding:18px}h1{margin-top:27px}}
+#compare{background:#ffffff0e;border:1px solid #ffffff30;border-radius:10px;padding:14px;margin-bottom:18px;font-size:14px;font-variant-numeric:tabular-nums}
+#compnote{margin:9px 0 0;color:#c1d8d8}#compare.extra b{color:#ffe2ac}
+</style>
+<main>
+<header><b><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#103840"/><path d="M7 16l6 6L25 9" stroke="#90e9bd" stroke-width="3" fill="none"/></svg>Sales policy lab</b><small>Offline demo · Fictional account</small></header>
+<h1>Who can approve this quote?</h1>
+<p>Try a discount above 10%, then change the manager’s decision or the buyer’s identity.</p>
+<article>
+<section><h2>Annual Instana quote</h2>
+<label for="buyer">Customer verification</label>
+<select id="buyer"><option value="1">Signed in to the matching account</option><option value="0">Visitor without a verified account</option></select>
+<div class="row"><label for="rate">Requested discount</label><output for="rate" id="pct">15%</output></div>
+<input id="rate" type="range" min="1" max="30" value="15">
+<div class="row"><small>1%</small><small>10% automatic limit</small><small>30%</small></div>
+<fieldset><div class="label">Manager decision</div><div class="row"><button data-choice="pending">Pending</button><button data-choice="approve">Approve</button><button data-choice="decline">Decline</button></div>
+<small id="hint"></small></fieldset>
+</section>
+<aside aria-live="polite"><div id="status"></div><small>Annual price after applied discount</small>
+<div id="price"></div><p id="reason"></p>
+<div id="compare" aria-label="Cost compared with the standard 10% discount">
+<div class="row"><span>Cost of standard 10%</span><span id="stdcost"></span></div>
+<div class="row"><span>Cost of requested <span id="reqpct"></span></span><span id="reqcost"></span></div>
+<div class="row"><span>Extra per year vs 10%</span><b id="extra"></b></div>
+<p id="compnote"></p></div>
+<dl><div class="row"><dt>List price</dt><dd>€12,000</dd></div><div class="row"><dt>Applied discount</dt><dd id="applied"></dd></div><div class="row"><dt>Annual savings</dt><dd id="saved"></dd></div></dl></aside>
+</article>
+<footer><span>180 decisions precomputed by the Python assistant. No real quotes are sent.</span><button id="reset">Reset example</button></footer>
+</main>
+<script>
+const results=POLICY_DATA;
+const el=id=>document.getElementById(id), amount=n=>'€'+n.toLocaleString('en-US');
+let choice='pending';
+function show(){
+ const rate=+el('rate').value, signed=+el('buyer').value;
+ const [discount,review]=results[[rate,signed,choice].join('-')];
+ el('pct').textContent=rate+'%';
+ const states={
+ anonymous:['Verification needed','Sign in to the matching account before requesting a discount. A manager cannot waive this check.'],
+ automatic:['Standard offer','The verified buyer qualifies for this discount without a separate review.'],
+ approve:['Manager approved','The approved percentage applies to this quote. Changing the request requires a new decision.'],
+ decline:['Manager declined','The requested discount was declined. A rep can offer a separate quote at 10% or less.'],
+ pending:['Awaiting approval','No discount has been applied. The sales manager needs to review the requested '+rate+'% before it takes effect.']};
+ const state=!signed?'anonymous':!review?'automatic':choice;
+ [el('status').textContent,el('reason').textContent]=states[state];
+ el('status').style.background=['pending','anonymous','decline'].includes(state)?'#ffe2ac':'#bdf7dd';
+ el('price').textContent=amount(12000-120*discount);
+ el('applied').textContent=discount+'%';el('saved').textContent=amount(120*discount);
+ const extra=120*(rate-10);
+ el('stdcost').textContent=amount(1200);el('reqpct').textContent=rate+'%';el('reqcost').textContent=amount(120*rate);
+ el('extra').textContent=extra>0?'+'+amount(extra):amount(0);
+ el('compare').classList.toggle('extra',extra>0);
+ el('compnote').textContent=extra>0
+  ? 'The extra '+amount(extra)+' a year requires a manager’s approval.'
+  : extra<0 ? 'This would cost '+amount(-extra)+' less per year than the standard offer.' : 'This matches the standard offer.';
+ el('hint').textContent=review?'Changes to the quote reset the decision.':signed?'No manager review required.':'Verify the buyer first.';
+ document.querySelectorAll('[data-choice]').forEach(b=>{b.disabled=!review;b.setAttribute('aria-pressed',review&&choice===b.dataset.choice)});
+}
+function change(){choice='pending';show()}
+el('rate').oninput=el('buyer').onchange=change;
+document.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{choice=b.dataset.choice;show()});
+el('reset').onclick=()=>{el('rate').value=15;el('buyer').value=1;change()};show();
+</script></html>
